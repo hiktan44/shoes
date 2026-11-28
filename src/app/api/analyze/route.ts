@@ -58,20 +58,34 @@ Output STRICT JSON only, matching this exact schema (no markdown fences, no comm
 Be honest about uncertainty (use "unknown" if you cannot tell). Never invent SKUs, prices or brand names that aren't visible.`;
 }
 
+const GEMINI_4_RE = /^(?:google\/)?gemini-4(?:-|$)/i;
+const DEFAULT_OPENROUTER_FALLBACK_MODEL = 'google/gemini-4-neon';
+const DEFAULT_GEMINI_ANALYZE_MODEL = 'gemini-4-neon';
+const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-4-hydrogen';
+const MIN_GEMINI_4_OUTPUT_TOKENS = 16_384;
+
+function isGemini4Model(model: string): boolean {
+  return GEMINI_4_RE.test(model.trim());
+}
+
+function parseJsonResponse<T>(raw: string): T {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  return JSON.parse(cleaned) as T;
+}
+
 async function callOpenRouter(imageUrl: string, language: 'tr' | 'en', shoeType?: string): Promise<AnalyzeResult> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OpenRouter: OPENROUTER_API_KEY missing');
   const sys = instructions(language, shoeType);
 
   const primary = process.env.OPENROUTER_MODEL || 'openai/gpt-5.5';
-  const fallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3.1-pro-preview';
+  const fallback = process.env.OPENROUTER_FALLBACK_MODEL || DEFAULT_OPENROUTER_FALLBACK_MODEL;
   // Ek hızlı/ucuz seçenekler — pahalı modeller fail ederse devreye girer
   const extras = [
-    'google/gemini-3.1-flash-lite',
-    'google/gemini-3.1-flash-preview',
+    'google/gemini-4-hydrogen',
     'x-ai/grok-4.3',
   ];
-  const safety = ['openai/gpt-4o', 'google/gemini-2.5-pro'];
+  const safety = ['openai/gpt-4o'];
   const chain = [primary, fallback, ...extras, ...safety];
 
   let lastErr: unknown = null;
@@ -80,22 +94,27 @@ async function callOpenRouter(imageUrl: string, language: 'tr' | 'en', shoeType?
     if (!model || tried.has(model)) continue;
     tried.add(model);
     try {
+      const payload: Record<string, unknown> = {
+        model,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: sys },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Analyze this shoe and return the JSON described in the system message.' },
+              { type: 'image_url', image_url: { url: imageUrl } },
+            ],
+          },
+        ],
+      };
+      if (isGemini4Model(model)) {
+        payload.max_tokens = MIN_GEMINI_4_OUTPUT_TOKENS;
+      }
+
       const res = await axios.post(
         'https://openrouter.ai/api/v1/chat/completions',
-        {
-          model,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: sys },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Analyze this shoe and return the JSON described in the system message.' },
-                { type: 'image_url', image_url: { url: imageUrl } },
-              ],
-            },
-          ],
-        },
+        payload,
         {
           headers: {
             Authorization: `Bearer ${key}`,
@@ -108,7 +127,7 @@ async function callOpenRouter(imageUrl: string, language: 'tr' | 'en', shoeType?
       );
       const txt = res.data?.choices?.[0]?.message?.content;
       if (!txt) throw new Error(`OpenRouter (${model}): empty response`);
-      return JSON.parse(txt) as AnalyzeResult;
+      return parseJsonResponse<AnalyzeResult>(txt);
     } catch (e) {
       lastErr = e;
       const status = (e as { response?: { status?: number } }).response?.status;
@@ -208,39 +227,53 @@ async function geminiCall(model: string, imageUrl: string, sys: string): Promise
     { inlineData },
   ];
 
+  const generationConfig: Record<string, unknown> = {
+    responseMimeType: 'application/json',
+  };
+  if (isGemini4Model(model)) {
+    generationConfig.maxOutputTokens = MIN_GEMINI_4_OUTPUT_TOKENS;
+    generationConfig.thinkingConfig = {
+      thinkingLevel: /neon|carbon/i.test(model) ? 'MEDIUM' : 'LOW',
+    };
+  }
+
   const res = await axios.post(
     url,
     {
       systemInstruction: { parts: [{ text: sys }] },
       contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json' },
+      generationConfig,
     },
     { headers: { 'Content-Type': 'application/json' }, timeout: 90_000 }
   );
 
-  const txt = res.data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
+  const responseParts: Array<{ text?: string; thought?: boolean }> =
+    res.data?.candidates?.[0]?.content?.parts || [];
+  const txt = responseParts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text || '')
+    .join('');
   if (!txt) throw new Error('Gemini: empty response');
-  return JSON.parse(txt) as AnalyzeResult;
+  return parseJsonResponse<AnalyzeResult>(txt);
 }
 
 async function callGemini(imageUrl: string, language: 'tr' | 'en', shoeType?: string): Promise<AnalyzeResult> {
   if (!process.env.GEMINI_API_KEY) throw new Error('Gemini: GEMINI_API_KEY missing');
   const sys = instructions(language, shoeType);
-  const requested = process.env.GEMINI_ANALYZE_MODEL || 'gemini-3.1-pro-preview';
-  // Eğer kullanıcının istediği model 400/404 dönerse otomatik olarak stable modele düş
-  const fallbacks = [requested, 'gemini-3.1-flash-preview', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-1.5-pro'];
+  const requested = process.env.GEMINI_ANALYZE_MODEL || process.env.GEMINI_MODEL || DEFAULT_GEMINI_ANALYZE_MODEL;
+  // Paid-tier (403), kota (429), model uyumsuz/yok (400/404) veya geçici 503 durumunda gemini-4-hydrogen yedeğine düş
+  const fallbacks = [requested, DEFAULT_GEMINI_FALLBACK_MODEL];
   const tried = new Set<string>();
   let lastErr: unknown = null;
   for (const m of fallbacks) {
-    if (tried.has(m)) continue;
+    if (!m || tried.has(m)) continue;
     tried.add(m);
     try {
       return await geminiCall(m, imageUrl, sys);
     } catch (e) {
       lastErr = e;
       const status = (e as { response?: { status?: number } }).response?.status;
-      // Sadece 400/404 (model yok / desteklenmiyor) durumunda fallback'e geç
-      if (status !== 400 && status !== 404) {
+      if (status !== 400 && status !== 403 && status !== 404 && status !== 429 && status !== 503) {
         throw new Error(axiosErrorMessage('Gemini:', e));
       }
     }

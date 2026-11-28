@@ -17,7 +17,7 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_ANALYZE_MODEL=${OPENAI_ANALYZE_MODEL:-gpt-5}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - GEMINI_ANALYZE_MODEL=${GEMINI_ANALYZE_MODEL:-gemini-2.5-pro}
+      - GEMINI_ANALYZE_MODEL=${GEMINI_ANALYZE_MODEL:-gemini-4-neon}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
