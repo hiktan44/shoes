@@ -17,6 +17,11 @@ const PUBLIC_PATHS = [
 ];
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  // Ziyaret bağlamı yalnız bir durum kodu döndürür ve tarayıcı bağlamını kendi doğrular.
+  if (pathname === '/api/site-visit-context' && request.method === 'GET') {
+    return NextResponse.next();
+  }
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -35,7 +40,6 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data: { user } } = await supabase.auth.getUser();
-  const { pathname } = request.nextUrl;
   const isPublic = pathname === '/' || PUBLIC_PATHS.some((path) => pathname.startsWith(path));
 
   if (!user && !isPublic) {
