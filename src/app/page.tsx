@@ -1,4 +1,5 @@
 "use client";
+import Script from 'next/script';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -99,6 +100,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 antialiased">
+      <Script src="/site-visit-preference.js" strategy="afterInteractive" data-site-origin="https://shoes.fasheone.com" data-public-paths="/" data-context="server" data-supabase="true" />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-zinc-100">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
