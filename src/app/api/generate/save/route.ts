@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getShoesSemantic } from '@/lib/semantic/shoes';
 
 export const maxDuration = 26;
 
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // Akıllı arama: yanıtı bekletmeden yeni üretimi vektöre çevir (anahtar yoksa hiçbir şey yapmaz).
+    if (data?.id) after(() => getShoesSemantic().indexByIdSafe(String(data.id)));
     return NextResponse.json({ generation: data });
   } catch (error: unknown) {
     const e = error as { message?: string };

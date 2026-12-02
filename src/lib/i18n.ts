@@ -401,6 +401,28 @@ export const DICT = {
   'batch.progress': { tr: 'İlerleme', en: 'Progress' },
   'batch.stage1': { tr: 'Stage 1', en: 'Stage 1' },
   'batch.cancelled': { tr: 'İptal edildi', en: 'Cancelled' },
+
+  // Akıllı Arama (Gemini Embedding)
+  'semantic.title': { tr: 'Akıllı Arama', en: 'Smart Search' },
+  'semantic.hint': { tr: 'Yalnızca kendi üretimlerinde; görsel ve anlam benzerliğiyle arar.', en: 'Searches only your own generations by visual and semantic similarity.' },
+  'semantic.placeholder': { tr: 'Örn: beyaz, kalın tabanlı spor ayakkabı', en: 'E.g. white chunky-sole sneaker' },
+  'semantic.search': { tr: 'Ara', en: 'Search' },
+  'semantic.photo': { tr: 'Fotoğrafla ara', en: 'Search by photo' },
+  'semantic.dropHint': { tr: 'Fotoğrafı buraya bırakabilirsin', en: 'You can drop a photo here' },
+  'semantic.clearPhoto': { tr: 'Fotoğrafı kaldır', en: 'Remove photo' },
+  'semantic.loading': { tr: 'Aranıyor…', en: 'Searching…' },
+  'semantic.empty': { tr: 'Eşleşen üretim bulunamadı.', en: 'No matching generations found.' },
+  'semantic.fallback': { tr: 'Akıllı arama şu an yanıt vermedi; klasik arama sonuçları gösteriliyor.', en: 'Smart search is not responding; showing classic search results.' },
+  'semantic.similar': { tr: 'Benzerleri', en: 'Similar' },
+  'semantic.similarTitle': { tr: 'Benzer üretimler', en: 'Similar generations' },
+  'semantic.back': { tr: 'Aramaya dön', en: 'Back to search' },
+  'semantic.currentTitle': { tr: 'Bu sonuca benzeyen üretimlerin', en: 'Your generations similar to this result' },
+  'semantic.showSimilar': { tr: 'Benzerlerini göster', en: 'Show similar' },
+  'semantic.notSavedYet': { tr: 'Bu görsel henüz kaydedilmedi; birkaç saniye sonra tekrar dene.', en: 'This image is not saved yet; try again in a few seconds.' },
+  'semantic.badFile': { tr: 'Yalnızca PNG, JPG veya WEBP (en fazla 8 MB) yükleyebilirsin.', en: 'Only PNG, JPG or WEBP (max 8 MB) can be uploaded.' },
+  'semantic.error': { tr: 'Arama yapılamadı, lütfen tekrar dene.', en: 'Search failed, please try again.' },
+  'semantic.results': { tr: '{n} sonuç', en: '{n} results' },
+  'semantic.open': { tr: 'Büyüt', en: 'Open' },
 } as const;
 
 export const t = (

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import JSZip from 'jszip';
 import AppNav from '../_components/AppNav';
 import PoseGrid, { POSE_LIST } from '../_components/PoseGrid';
+import SemanticSearchPanel from '../_components/SemanticSearchPanel';
 import { studioCost } from '@/lib/creditCost';
 import { useT } from '@/lib/i18n';
 
@@ -1529,6 +1530,12 @@ export default function WorkspacePage() {
                 </select>
               </div>
             </div>
+
+            {/* Akıllı Arama: anahtar yoksa hiçbir şey çizmez */}
+            <SemanticSearchPanel
+              currentResultUrl={result}
+              onOpen={(url) => { setResult(url); setIsZoomed(true); }}
+            />
 
             {history.length > 0 && (
               <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4">

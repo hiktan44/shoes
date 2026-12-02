@@ -14,6 +14,7 @@ const PUBLIC_PATHS = [
   '/api/health',
   '/api/stripe/webhook',
   '/api/cron',
+  '/api/semantic/status',
 ];
 
 export async function proxy(request: NextRequest) {
