@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useT } from '@/lib/i18n';
 import LangSwitch from '@/components/LangSwitch';
+import OzellikTuru from '@/components/OzellikTuru';
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -87,7 +88,7 @@ const FAQ = [
 ];
 
 export default function Landing() {
-  const { t } = useT();
+  const { lang, t } = useT();
   const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function Landing() {
   const primaryLabel = authed ? t('app.studio') : t('hero.primaryButton');
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 antialiased">
+    <div className="min-h-screen bg-white text-zinc-900 antialiased overflow-x-clip">
       <Script src="/site-visit-preference.js" strategy="afterInteractive" data-site-origin="https://shoes.fasheone.com" data-public-paths="/" data-context="server" data-supabase="true" />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-zinc-100">
@@ -143,6 +144,9 @@ export default function Landing() {
             <Link href="/pricing" className="font-semibold px-6 py-3.5 rounded-xl border border-zinc-200 hover:border-zinc-400 transition">
               {t('hero.secondaryButton')}
             </Link>
+            <a href="#ozellik-turu" className="font-semibold px-5 py-3.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition inline-flex items-center gap-2">
+              <span aria-hidden="true">▶</span> {lang === 'en' ? 'Watch tour' : 'Tanıtımı izle'}
+            </a>
           </div>
           <p className="mt-4 text-sm text-zinc-500">{t('hero.freeCredits')}</p>
         </div>
@@ -166,6 +170,9 @@ export default function Landing() {
           <span>{t('hero.trust5')}</span>
         </div>
       </section>
+
+      {/* Özellik Turu Videosu */}
+      <OzellikTuru />
 
       {/* Nasıl çalışır */}
       <section id="nasil" className="max-w-6xl mx-auto px-5 py-20">
